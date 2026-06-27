@@ -2820,8 +2820,11 @@ unsafe extern "C" fn note_ports_get<P: PluginExport>(
         // preferred: our own note events are CLAP-dialect, and
         // preferring MIDI would also pull host input through the
         // raw-MIDI path.
+        //
+        // PATCH (cosmo): Prefer MIDI dialect so Cosmo's MIDI learn
+        // can capture CCs from dialect-routing hosts.
         out.supported_dialects = CLAP_NOTE_DIALECT_CLAP | CLAP_NOTE_DIALECT_MIDI;
-        out.preferred_dialect = CLAP_NOTE_DIALECT_CLAP;
+        out.preferred_dialect = CLAP_NOTE_DIALECT_MIDI;
         // A port that opted into MIDI 2.0 also carries UMP: advertise
         // the MIDI2 dialect so the host routes `CLAP_EVENT_MIDI2` to us
         // (in) and reads it back (out). Still CLAP-preferred - MIDI2 is
