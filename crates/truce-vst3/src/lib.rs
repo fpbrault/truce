@@ -830,14 +830,14 @@ unsafe extern "C" fn cb_param_format<P: PluginExport>(
     out: *mut c_char,
     out_len: u32,
 ) -> u32 {
+    // `out_len == 0` would underflow on `out_len as usize - 1`
+    // and let `copy_nonoverlapping` write the full formatted
+    // string into a buffer the host claimed had zero capacity.
+    // Treat zero capacity as "host wants nothing" and return.
+    if out_len == 0 || out.is_null() {
+        return 0;
+    }
     unsafe {
-        // `out_len == 0` would underflow on `out_len as usize - 1`
-        // and let `copy_nonoverlapping` write the full formatted
-        // string into a buffer the host claimed had zero capacity.
-        // Treat zero capacity as "host wants nothing" and return.
-        if out_len == 0 || out.is_null() {
-            return 0;
-        }
         let inst = &*ctx.cast::<Vst3Instance<P>>();
         match inst.params_arc.format_value(id, value) {
             Some(text) => {
