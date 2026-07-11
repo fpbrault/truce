@@ -1023,6 +1023,12 @@ class AudioUnitFactory: AUViewController, AUAudioUnitFactory {
         logger.info("viewWillAppear: view.frame=\(self.view.frame.width)x\(self.view.frame.height)")
         setupGUIIfReady()
     }
+
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        logger.info("viewDidAppear: view.window=\(self.view.window != nil)")
+        setupGUIIfReady()
+    }
     #else
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
@@ -1039,6 +1045,13 @@ class AudioUnitFactory: AUViewController, AUAudioUnitFactory {
 
     private func setupGUIIfReady() {
         logger.info("setupGUIIfReady: guiSetUp=\(self.guiSetUp) auInstance=\(self.auInstance != nil)")
+        #if os(macOS)
+        // WebView-backed editors need the host container to already be in a
+        // real NSWindow. Otherwise gui_open sees a parentless NSView and either
+        // defers forever (AUv3 has no GUI idle retry) or creates a standalone
+        // window when launched from the containing app.
+        guard self.view.window != nil else { return }
+        #endif
         guard !guiSetUp,
               let ctx = myCtx,
               let cb = g_callbacks,
@@ -1054,10 +1067,9 @@ class AudioUnitFactory: AUViewController, AUAudioUnitFactory {
         logger.info("setupGUI: \(w)x\(h) view=\(self.view.frame.width)x\(self.view.frame.height)")
 
         let container = NSView(frame: NSRect(origin: .zero, size: guiPtSize))
-        cb.pointee.gui_open(ctx, Unmanaged.passUnretained(container).toOpaque())
-
         for sub in self.view.subviews { sub.removeFromSuperview() }
         self.view.addSubview(container)
+        cb.pointee.gui_open(ctx, Unmanaged.passUnretained(container).toOpaque())
         guiContainer = container
         self.preferredContentSize = guiPtSize
         guiSetUp = true
