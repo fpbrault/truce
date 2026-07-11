@@ -221,7 +221,7 @@ pub(crate) fn stage_clap(
     <key>CFBundleExecutable</key>
     <string>{exec_name}</string>
     <key>CFBundleIdentifier</key>
-    <string>{vendor_id}.{bundle_id}</string>
+    <string>{vendor_id}.{bundle_id}.clap</string>
     <key>CFBundleName</key>
     <string>{display_name}</string>
     <key>CFBundlePackageType</key>
@@ -311,7 +311,7 @@ pub(crate) fn stage_vst3(
     <key>CFBundleExecutable</key>
     <string>{exec_name}</string>
     <key>CFBundleIdentifier</key>
-    <string>{vendor_id}.{bundle_id}</string>
+    <string>{vendor_id}.{bundle_id}.vst3</string>
     <key>CFBundleName</key>
     <string>{display_name}</string>
     <key>CFBundlePackageType</key>
