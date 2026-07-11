@@ -235,7 +235,7 @@ fn stage_clap_macos(
     <key>CFBundleExecutable</key>
     <string>{exec_name}</string>
     <key>CFBundleIdentifier</key>
-    <string>{vendor_id}.{bundle_id}</string>
+    <string>{vendor_id}.{bundle_id}.clap</string>
     <key>CFBundleName</key>
     <string>{display_name}</string>
     <key>CFBundlePackageType</key>
@@ -350,7 +350,7 @@ fn stage_vst3_macos(root: &Path, p: &PluginDef, config: &Config, bundle: &Path) 
     <key>CFBundleExecutable</key>
     <string>{exec_name}</string>
     <key>CFBundleIdentifier</key>
-    <string>{vendor_id}.{bundle_id}</string>
+    <string>{vendor_id}.{bundle_id}.vst3</string>
     <key>CFBundleName</key>
     <string>{display_name}</string>
     <key>CFBundlePackageType</key>
