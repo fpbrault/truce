@@ -1189,10 +1189,29 @@ pub(crate) fn check_cmd(cmd: &str, args: &[&OsStr], label: &str) {
     }
 }
 
+#[cfg(target_os = "macos")]
+pub(crate) fn macos_plugin_bundle_id(
+    vendor_id: &str,
+    bundle_id: &str,
+    format_suffix: &str,
+) -> String {
+    format!("{vendor_id}.{bundle_id}.{format_suffix}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::sync::atomic::AtomicU64;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_plugin_bundle_ids_are_format_specific() {
+        let clap = macos_plugin_bundle_id("dev.purraudio", "cosmo-pd101", "clap");
+        let vst3 = macos_plugin_bundle_id("dev.purraudio", "cosmo-pd101", "vst3");
+        assert_eq!(clap, "dev.purraudio.cosmo-pd101.clap");
+        assert_eq!(vst3, "dev.purraudio.cosmo-pd101.vst3");
+        assert_ne!(clap, vst3);
+    }
 
     #[test]
     fn extra_features_split_on_comma_and_space() {
