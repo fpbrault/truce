@@ -5,6 +5,8 @@ use crate::commands::package::PkgFormat;
 use crate::commands::package::formats::PluginFormats;
 use crate::format::Format;
 use crate::install_scope::{InstallScope, effective_scope, note_once, set_cli_install_scope};
+#[cfg(target_os = "macos")]
+use crate::util::macos_plugin_bundle_id;
 use crate::util::{fs_ctx, parse_target_cpu_arg};
 use crate::{Config, PluginDef, Res, deployment_target, load_config, project_root};
 // `run_sudo` shells out to `/usr/bin/sudo` and is therefore macOS-only.
@@ -564,6 +566,7 @@ pub(crate) fn install_clap(
         let exec_name = p.file_stem();
         let version = crate::plugin_version(p, root)?;
         let version_keys = crate::plist_version_keys(&version);
+        let format_bundle_id = macos_plugin_bundle_id(&config.vendor.id, &p.bundle_id, "clap");
         let plist = format!(
             r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -572,7 +575,7 @@ pub(crate) fn install_clap(
     <key>CFBundleExecutable</key>
     <string>{exec_name}</string>
     <key>CFBundleIdentifier</key>
-    <string>{vendor_id}.{bundle_id}.clap</string>
+    <string>{format_bundle_id}</string>
     <key>CFBundleName</key>
     <string>{display_name}</string>
     <key>CFBundlePackageType</key>
@@ -581,8 +584,7 @@ pub(crate) fn install_clap(
 </dict>
 </plist>"#,
             display_name = p.name,
-            bundle_id = p.bundle_id,
-            vendor_id = config.vendor.id,
+            format_bundle_id = format_bundle_id,
         );
         let plist_tmp = tmp_manifests()
             .join(format!("{}_clap.plist", p.bundle_id))
@@ -679,6 +681,7 @@ fn install_vst3(
         let exec_name = p.file_stem();
         let version = crate::plugin_version(p, root)?;
         let version_keys = crate::plist_version_keys(&version);
+        let format_bundle_id = macos_plugin_bundle_id(&config.vendor.id, &p.bundle_id, "vst3");
         let plist = format!(
             r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -687,7 +690,7 @@ fn install_vst3(
     <key>CFBundleExecutable</key>
     <string>{exec_name}</string>
     <key>CFBundleIdentifier</key>
-    <string>{vendor_id}.{bundle_id}.vst3</string>
+    <string>{format_bundle_id}</string>
     <key>CFBundleName</key>
     <string>{display_name}</string>
     <key>CFBundlePackageType</key>
@@ -696,8 +699,7 @@ fn install_vst3(
 </dict>
 </plist>"#,
             display_name = p.name,
-            bundle_id = p.bundle_id,
-            vendor_id = config.vendor.id,
+            format_bundle_id = format_bundle_id,
         );
         let plist_tmp = tmp_manifests()
             .join(format!("{}_vst3.plist", p.bundle_id))

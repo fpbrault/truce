@@ -11,6 +11,8 @@ use crate::pace_sign_aax_macos;
 // Every `xml_escape` call site here is a macOS plist writer.
 #[cfg(target_os = "macos")]
 use crate::preset_codec::xml_escape;
+#[cfg(target_os = "macos")]
+use crate::util::macos_plugin_bundle_id;
 use crate::{Config, PluginDef, Res, codesign_bundle};
 #[cfg(target_os = "macos")]
 use crate::{MacosPackagingConfig, copy_dir_recursive};
@@ -257,6 +259,7 @@ fn stage_clap_macos(
 
     let version = crate::plugin_version(p, root)?;
     let version_keys = crate::plist_version_keys(&version);
+    let format_bundle_id = macos_plugin_bundle_id(&config.vendor.id, &p.bundle_id, "clap");
     let plist = format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -265,7 +268,7 @@ fn stage_clap_macos(
     <key>CFBundleExecutable</key>
     <string>{exec_name}</string>
     <key>CFBundleIdentifier</key>
-    <string>{vendor_id}.{bundle_id}.clap</string>
+    <string>{format_bundle_id}</string>
     <key>CFBundleName</key>
     <string>{display_name}</string>
     <key>CFBundlePackageType</key>
@@ -274,8 +277,7 @@ fn stage_clap_macos(
 </dict>
 </plist>"#,
         display_name = xml_escape(&p.name),
-        bundle_id = p.bundle_id,
-        vendor_id = xml_escape(&config.vendor.id),
+        format_bundle_id = format_bundle_id,
         exec_name = xml_escape(&exec_name),
     );
     fs::write(bundle.join("Contents/Info.plist"), &plist)?;
@@ -373,6 +375,7 @@ fn stage_vst3_macos(root: &Path, p: &PluginDef, config: &Config, bundle: &Path) 
 
     let version = crate::plugin_version(p, root)?;
     let version_keys = crate::plist_version_keys(&version);
+    let format_bundle_id = macos_plugin_bundle_id(&config.vendor.id, &p.bundle_id, "vst3");
     let plist = format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -381,7 +384,7 @@ fn stage_vst3_macos(root: &Path, p: &PluginDef, config: &Config, bundle: &Path) 
     <key>CFBundleExecutable</key>
     <string>{exec_name}</string>
     <key>CFBundleIdentifier</key>
-    <string>{vendor_id}.{bundle_id}.vst3</string>
+    <string>{format_bundle_id}</string>
     <key>CFBundleName</key>
     <string>{display_name}</string>
     <key>CFBundlePackageType</key>
@@ -390,8 +393,7 @@ fn stage_vst3_macos(root: &Path, p: &PluginDef, config: &Config, bundle: &Path) 
 </dict>
 </plist>"#,
         display_name = xml_escape(&p.name),
-        bundle_id = p.bundle_id,
-        vendor_id = xml_escape(&config.vendor.id),
+        format_bundle_id = format_bundle_id,
         exec_name = xml_escape(&exec_name),
     );
     fs::write(bundle.join("Contents/Info.plist"), &plist)?;
