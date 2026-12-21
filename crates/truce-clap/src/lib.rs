@@ -368,6 +368,19 @@ struct ClapGui {
 }
 
 impl<P: PluginExport> ClapPluginData<P> {
+    /// Call on the main thread, outside plugin and editor guards. The host
+    /// may query parameter values synchronously from the rescan callback.
+    unsafe fn rescan_param_values(&self) {
+        unsafe {
+            if !self.host_params.is_null()
+                && !self.host.is_null()
+                && let Some(rescan) = (*self.host_params).rescan
+            {
+                rescan(self.host, CLAP_PARAM_RESCAN_VALUES);
+            }
+        }
+    }
+
     fn host_scale(&self) -> f64 {
         f64::from_bits(self.host_scale.load(Ordering::Relaxed))
     }
@@ -784,12 +797,8 @@ unsafe extern "C" fn clap_plugin_reset<P: PluginExport>(plugin: *const clap_plug
 unsafe extern "C" fn clap_plugin_on_main_thread<P: PluginExport>(plugin: *const clap_plugin) {
     unsafe {
         let data = data_from_plugin::<P>(plugin);
-        if data.needs_rescan.swap(false, Ordering::Relaxed)
-            && !data.host_params.is_null()
-            && !data.host.is_null()
-            && let Some(rescan) = (*data.host_params).rescan
-        {
-            rescan(data.host, CLAP_PARAM_RESCAN_VALUES);
+        if data.needs_rescan.swap(false, Ordering::Relaxed) {
+            data.rescan_param_values();
         }
 
         // Latency changed on the audio thread: tell the host here, off
@@ -2836,6 +2845,9 @@ unsafe extern "C" fn state_load<P: PluginExport>(
             editor.state_changed();
         }
 
+        // State load is a main-thread call. The restored parameter values
+        // are already visible, even when the DSP state is queued.
+        data.rescan_param_values();
         true
     })
 }
