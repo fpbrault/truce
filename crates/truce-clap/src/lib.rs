@@ -651,7 +651,17 @@ unsafe extern "C" fn clap_plugin_init<P: PluginExport>(plugin: *const clap_plugi
         {
             let mut instance = enter_plugin(&data.plugin);
             instance.init();
+            // The host may save immediately, before activation or processing
+            // has published the first custom state snapshot.
+            instance.republish_snapshot();
             data.param_infos = instance.params().param_infos();
+            // An initial preset can override the declared defaults. Capture
+            // those values once, before host automation or state restoration.
+            for info in &mut data.param_infos {
+                if let Some(value) = instance.params().get_plain(info.id) {
+                    info.default_plain = value;
+                }
+            }
         }
         // The lists are built before `init` knows the param count; grow
         // them now so a full-param `params_flush` before `activate` (a
