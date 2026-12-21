@@ -101,14 +101,14 @@ impl PluginLogic for CcFilter {
         }
 
         let a = one_pole_a(state.cutoff_hz, state.sample_rate);
-        for ch in 0..buffer.channels().min(2) {
-            let mut z = state.z1[ch];
+        for (ch, history) in state.z1.iter_mut().take(buffer.channels()).enumerate() {
+            let mut z = *history;
             let (inp, out) = buffer.io(ch);
             for i in 0..inp.len() {
                 z += a * (f64::from(inp[i]) - z);
                 out[i] = filtered_f32(z);
             }
-            state.z1[ch] = z;
+            *history = z;
         }
 
         ProcessStatus::Normal
