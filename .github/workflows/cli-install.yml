@@ -263,12 +263,11 @@ jobs:
 
       - name: Download pluginval
         if: steps.cache-pluginval.outputs.cache-hit != 'true'
-        shell: bash
+        shell: pwsh
         run: |
-          mkdir -p .bin/pluginval
-          curl -fsSL -o pluginval.zip \
-            https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip
-          unzip -oq pluginval.zip -d .bin/pluginval
+          $url = "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip"
+          Invoke-WebRequest -Uri $url -OutFile pluginval.zip
+          Expand-Archive -LiteralPath pluginval.zip -DestinationPath .bin/pluginval -Force
 
       - name: Cache clap-validator
         id: cache-clap-validator
