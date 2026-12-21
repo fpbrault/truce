@@ -41,8 +41,8 @@ jobs:
           df -h /
 
       - uses: dtolnay/rust-toolchain@stable
-      # Keep 6.3 lint diagnostics reproducible while building and testing on stable.
-      - run: rustup toolchain install 1.96.0 --profile minimal --component clippy
+        with:
+          components: clippy
 
       # `cache-bin: false` keeps `~/.cargo/bin/` (the rustup proxies)
       # out of the cache. Caching it bit us with `cargo` resolving
@@ -54,7 +54,7 @@ jobs:
           cache-bin: false
 
       - name: clippy
-        run: cargo +1.96.0 clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: build
         run: cargo build --workspace --all-targets
@@ -84,7 +84,7 @@ jobs:
       # parent `--workspace` doesn't reach into either, so mirror the
       # gates here against each sub-workspace's own manifest.
       - name: clippy (truce-slint sub-workspace)
-        run: cargo +1.96.0 clippy --manifest-path crates/truce-slint/Cargo.toml --workspace --all-targets -- -D warnings
+        run: cargo clippy --manifest-path crates/truce-slint/Cargo.toml --workspace --all-targets -- -D warnings
       - name: build (truce-slint sub-workspace)
         run: cargo build --manifest-path crates/truce-slint/Cargo.toml --workspace --all-targets
       - name: test (truce-slint sub-workspace)
@@ -98,7 +98,7 @@ jobs:
       - name: reclaim disk (truce-slint target)
         run: rm -rf crates/truce-slint/target && df -h /
       - name: clippy (truce-vizia sub-workspace)
-        run: cargo +1.96.0 clippy --manifest-path crates/truce-vizia/Cargo.toml --workspace --all-targets -- -D warnings
+        run: cargo clippy --manifest-path crates/truce-vizia/Cargo.toml --workspace --all-targets -- -D warnings
       - name: build (truce-vizia sub-workspace)
         run: cargo build --manifest-path crates/truce-vizia/Cargo.toml --workspace --all-targets
       - name: test (truce-vizia sub-workspace)
@@ -108,7 +108,7 @@ jobs:
       - name: reclaim disk (truce-vizia target)
         run: rm -rf crates/truce-vizia/target && df -h /
       - name: clippy (truce-gpu-examples sub-workspace)
-        run: cargo +1.96.0 clippy --manifest-path crates/truce-gpu-examples/Cargo.toml --workspace --all-targets -- -D warnings
+        run: cargo clippy --manifest-path crates/truce-gpu-examples/Cargo.toml --workspace --all-targets -- -D warnings
       - name: build (truce-gpu-examples sub-workspace)
         run: cargo build --manifest-path crates/truce-gpu-examples/Cargo.toml --workspace --all-targets
       - name: test (truce-gpu-examples sub-workspace)
