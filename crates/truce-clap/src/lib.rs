@@ -18,6 +18,11 @@
 
 #[doc(hidden)]
 pub mod __macro_deps {
+    // `export_clap!` names clap-sys through here, so it resolves to the
+    // version this crate is built against - not whatever `clap_sys` the
+    // plugin crate happens to depend on (a clap-sys 0.6 there broke the
+    // expansion with mismatched types).
+    pub use clap_sys;
     pub use truce_core;
 }
 
@@ -368,6 +373,19 @@ struct ClapGui {
 }
 
 impl<P: PluginExport> ClapPluginData<P> {
+    /// Call on the main thread, outside plugin and editor guards. The host
+    /// may query parameter values synchronously from the rescan callback.
+    unsafe fn rescan_param_values(&self) {
+        unsafe {
+            if !self.host_params.is_null()
+                && !self.host.is_null()
+                && let Some(rescan) = (*self.host_params).rescan
+            {
+                rescan(self.host, CLAP_PARAM_RESCAN_VALUES);
+            }
+        }
+    }
+
     fn host_scale(&self) -> f64 {
         f64::from_bits(self.host_scale.load(Ordering::Relaxed))
     }
@@ -610,7 +628,17 @@ unsafe extern "C" fn clap_plugin_init<P: PluginExport>(plugin: *const clap_plugi
         {
             let mut instance = enter_plugin(&data.plugin);
             instance.init();
+            // The host may save immediately, before activation or processing
+            // has published the first custom state snapshot.
+            instance.republish_snapshot();
             data.param_infos = instance.params().param_infos();
+            // An initial preset can override the declared defaults. Capture
+            // those values once, before host automation or state restoration.
+            for info in &mut data.param_infos {
+                if let Some(value) = instance.params().get_plain(info.id) {
+                    info.default_plain = value;
+                }
+            }
         }
         // Query host params extension for request_flush support
         if !data.host.is_null()
@@ -784,12 +812,8 @@ unsafe extern "C" fn clap_plugin_reset<P: PluginExport>(plugin: *const clap_plug
 unsafe extern "C" fn clap_plugin_on_main_thread<P: PluginExport>(plugin: *const clap_plugin) {
     unsafe {
         let data = data_from_plugin::<P>(plugin);
-        if data.needs_rescan.swap(false, Ordering::Relaxed)
-            && !data.host_params.is_null()
-            && !data.host.is_null()
-            && let Some(rescan) = (*data.host_params).rescan
-        {
-            rescan(data.host, CLAP_PARAM_RESCAN_VALUES);
+        if data.needs_rescan.swap(false, Ordering::Relaxed) {
+            data.rescan_param_values();
         }
 
         // Latency changed on the audio thread: tell the host here, off
@@ -2836,6 +2860,9 @@ unsafe extern "C" fn state_load<P: PluginExport>(
             editor.state_changed();
         }
 
+        // State load is a main-thread call. The restored parameter values
+        // are already visible, even when the DSP state is queued.
+        data.rescan_param_values();
         true
     })
 }
@@ -4247,16 +4274,18 @@ macro_rules! export_clap {
             use std::ptr;
             use std::sync::OnceLock;
 
-            use ::clap_sys::entry::clap_plugin_entry;
-            use ::clap_sys::factory::plugin_factory::{
+            use ::truce_clap::__macro_deps::clap_sys::entry::clap_plugin_entry;
+            use ::truce_clap::__macro_deps::clap_sys::factory::plugin_factory::{
                 CLAP_PLUGIN_FACTORY_ID, clap_plugin_factory,
             };
-            use ::clap_sys::factory::preset_discovery::{
+            use ::truce_clap::__macro_deps::clap_sys::factory::preset_discovery::{
                 CLAP_PRESET_DISCOVERY_FACTORY_ID, CLAP_PRESET_DISCOVERY_FACTORY_ID_COMPAT,
             };
-            use ::clap_sys::host::clap_host;
-            use ::clap_sys::plugin::{clap_plugin, clap_plugin_descriptor};
-            use ::clap_sys::version::CLAP_VERSION;
+            use ::truce_clap::__macro_deps::clap_sys::host::clap_host;
+            use ::truce_clap::__macro_deps::clap_sys::plugin::{
+                clap_plugin, clap_plugin_descriptor,
+            };
+            use ::truce_clap::__macro_deps::clap_sys::version::CLAP_VERSION;
 
             use ::truce_clap::__macro_deps::truce_core::plugin::PluginRuntime;
             use ::truce_clap::DescriptorHolder;
