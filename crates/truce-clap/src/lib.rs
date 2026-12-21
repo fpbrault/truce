@@ -3295,18 +3295,14 @@ unsafe extern "C" fn gui_is_api_supported<P: PluginExport>(
         }
         let api = CStr::from_ptr(api);
         #[cfg(target_os = "macos")]
-        if api == CLAP_WINDOW_API_COCOA {
-            return true;
-        }
+        let supported = api == CLAP_WINDOW_API_COCOA;
         #[cfg(target_os = "windows")]
-        if api == CLAP_WINDOW_API_WIN32 {
-            return true;
-        }
+        let supported = api == CLAP_WINDOW_API_WIN32;
         #[cfg(target_os = "linux")]
-        if api == CLAP_WINDOW_API_X11 {
-            return true;
-        }
-        false
+        let supported = api == CLAP_WINDOW_API_X11;
+        #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
+        let supported = false;
+        supported
     }
 }
 
@@ -4557,7 +4553,7 @@ mod sounding_notes_tests {
         // Drained notes are cleared - a second wildcard finds nothing.
         hits.clear();
         s.drain_matching(0, Some(3), None, |ch, k| hits.push((ch, k)));
-        assert!(hits.is_empty());
+        assert_eq!(hits, [] as [(u8, u8); 0]);
 
         // Channel wildcard, concrete key.
         s.set(0, 5, 60);
@@ -4584,7 +4580,7 @@ mod sounding_notes_tests {
         s.clear(0, 0, 60);
         let mut hits = Vec::new();
         s.drain_matching(0, None, None, |ch, k| hits.push((ch, k)));
-        assert!(hits.is_empty());
+        assert_eq!(hits, [] as [(u8, u8); 0]);
     }
 
     #[test]
@@ -4659,7 +4655,10 @@ mod remote_controls_tests {
     #[test]
     fn ungrouped_params_produce_no_page() {
         let infos = vec![info(0, ""), info(1, "")];
-        assert!(remote_control_pages(&infos).is_empty());
+        assert_eq!(
+            remote_control_pages(&infos),
+            [] as [(&str, std::vec::Vec<u32>); 0]
+        );
     }
 
     #[test]

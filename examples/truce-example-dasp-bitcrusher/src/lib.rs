@@ -77,13 +77,13 @@ impl PluginLogic for Bitcrusher {
         let channels = buffer.channels().min(2);
         for i in 0..buffer.num_samples() {
             let refresh = state.hold_counter.is_multiple_of(hold);
-            for ch in 0..channels {
+            for (ch, held) in state.held.iter_mut().take(channels).enumerate() {
                 let (inp, out) = buffer.io(ch);
                 let dry = inp[i];
                 if refresh {
-                    state.held[ch] = dry;
+                    *held = dry;
                 }
-                let crushed = quantize(state.held[ch], bits);
+                let crushed = quantize(*held, bits);
                 out[i] = dry * (1.0 - mix) + crushed * mix;
             }
             state.hold_counter = state.hold_counter.wrapping_add(1);
