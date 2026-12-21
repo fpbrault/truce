@@ -23,8 +23,8 @@ concurrency:
 # parallel; AAX and AU v3 are skipped (no SDK / no Developer ID in CI).
 jobs:
   macos:
-    name: install + validate (macos-14)
-    runs-on: macos-14
+    name: install + validate (macos-15)
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -32,7 +32,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          key: cli-install-macos-14
+          key: cli-install-macos-15
           cache-bin: false
 
       - name: Build cargo-truce

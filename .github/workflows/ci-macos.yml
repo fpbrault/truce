@@ -18,8 +18,8 @@ concurrency:
 
 jobs:
   test:
-    name: macos-14 (stable)
-    runs-on: macos-14
+    name: macos-15 (stable)
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -50,7 +50,7 @@ jobs:
       # history if this needs revisiting.
       - uses: Swatinem/rust-cache@v2
         with:
-          key: macos-14
+          key: macos-15
           cache-bin: false
 
       - name: clippy
