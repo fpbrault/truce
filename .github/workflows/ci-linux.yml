@@ -30,13 +30,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.96.0
         with:
           components: rustfmt
-      - run: cargo fmt --all -- --check
-      - run: cargo fmt --all --manifest-path crates/truce-slint/Cargo.toml -- --check
-      - run: cargo fmt --all --manifest-path crates/truce-vizia/Cargo.toml -- --check
-      - run: cargo fmt --all --manifest-path crates/truce-gpu-examples/Cargo.toml -- --check
+      - run: cargo +1.96.0 fmt --all -- --check
+      - run: cargo +1.96.0 fmt --all --manifest-path crates/truce-slint/Cargo.toml -- --check
+      - run: cargo +1.96.0 fmt --all --manifest-path crates/truce-vizia/Cargo.toml -- --check
+      - run: cargo +1.96.0 fmt --all --manifest-path crates/truce-gpu-examples/Cargo.toml -- --check
 
   test:
     name: ubuntu-24.04 (stable)
@@ -45,8 +45,8 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
+      # Keep 6.3 lint diagnostics reproducible while building and testing on stable.
+      - run: rustup toolchain install 1.96.0 --profile minimal --component clippy
 
       # `cache-bin: false` keeps `~/.cargo/bin/` (the rustup proxies)
       # out of the cache. Caching it bit us with `cargo` resolving
@@ -79,7 +79,7 @@ jobs:
           aplay -L | head -4
 
       - name: clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo +1.96.0 clippy --workspace --all-targets -- -D warnings
 
       - name: build
         run: cargo build --workspace --all-targets
@@ -109,7 +109,7 @@ jobs:
       # parent `--workspace` doesn't reach into either, so mirror the
       # gates here against each sub-workspace's own manifest.
       - name: clippy (truce-slint sub-workspace)
-        run: cargo clippy --manifest-path crates/truce-slint/Cargo.toml --workspace --all-targets -- -D warnings
+        run: cargo +1.96.0 clippy --manifest-path crates/truce-slint/Cargo.toml --workspace --all-targets -- -D warnings
       - name: build (truce-slint sub-workspace)
         run: cargo build --manifest-path crates/truce-slint/Cargo.toml --workspace --all-targets
       - name: test (truce-slint sub-workspace)
@@ -117,7 +117,7 @@ jobs:
       - name: screenshot tests (truce-slint sub-workspace)
         run: cargo test --manifest-path crates/truce-slint/Cargo.toml --workspace -- gui_screenshot
       - name: clippy (truce-vizia sub-workspace)
-        run: cargo clippy --manifest-path crates/truce-vizia/Cargo.toml --workspace --all-targets -- -D warnings
+        run: cargo +1.96.0 clippy --manifest-path crates/truce-vizia/Cargo.toml --workspace --all-targets -- -D warnings
       - name: build (truce-vizia sub-workspace)
         run: cargo build --manifest-path crates/truce-vizia/Cargo.toml --workspace --all-targets
       - name: test (truce-vizia sub-workspace)
@@ -125,7 +125,7 @@ jobs:
       - name: screenshot tests (truce-vizia sub-workspace)
         run: cargo test --manifest-path crates/truce-vizia/Cargo.toml --workspace -- gui_screenshot
       - name: clippy (truce-gpu-examples sub-workspace)
-        run: cargo clippy --manifest-path crates/truce-gpu-examples/Cargo.toml --workspace --all-targets -- -D warnings
+        run: cargo +1.96.0 clippy --manifest-path crates/truce-gpu-examples/Cargo.toml --workspace --all-targets -- -D warnings
       - name: build (truce-gpu-examples sub-workspace)
         run: cargo build --manifest-path crates/truce-gpu-examples/Cargo.toml --workspace --all-targets
       - name: test (truce-gpu-examples sub-workspace)
