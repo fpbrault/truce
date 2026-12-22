@@ -639,6 +639,13 @@ unsafe extern "C" fn clap_plugin_init<P: PluginExport>(plugin: *const clap_plugi
             let mut instance = enter_plugin(&data.plugin);
             instance.init();
             data.param_infos = instance.params().param_infos();
+            // An initial preset can override the declared defaults. Capture
+            // those values once, before host automation or state restoration.
+            for info in &mut data.param_infos {
+                if let Some(value) = instance.params().get_plain(info.id) {
+                    info.default_plain = value;
+                }
+            }
         }
         // The lists are built before `init` knows the param count; grow
         // them now so a full-param `params_flush` before `activate` (a
@@ -3270,8 +3277,11 @@ unsafe extern "C" fn note_ports_get<P: PluginExport>(
         // preferred: our own note events are CLAP-dialect, and
         // preferring MIDI would also pull host input through the
         // raw-MIDI path.
-        out.supported_dialects = CLAP_NOTE_DIALECT_CLAP | CLAP_NOTE_DIALECT_MIDI;
-        out.preferred_dialect = CLAP_NOTE_DIALECT_CLAP;
+        //
+        // PATCH (cosmo): Prefer MIDI dialect so Cosmo's MIDI learn
+        // can capture CCs from dialect-routing hosts.
+        out.supported_dialects = COSMO_NOTE_PORT_SUPPORTED_DIALECTS;
+        out.preferred_dialect = COSMO_NOTE_PORT_PREFERRED_DIALECT;
         // A port that opted into MIDI 2.0 also carries UMP: advertise
         // the MIDI2 dialect so the host routes `CLAP_EVENT_MIDI2` to us
         // (in) and reads it back (out). Still CLAP-preferred - MIDI2 is
@@ -3301,6 +3311,30 @@ unsafe extern "C" fn note_ports_get<P: PluginExport>(
         copy_str_to_buf(&mut out.name, &name);
 
         true
+    }
+}
+
+const COSMO_NOTE_PORT_SUPPORTED_DIALECTS: u32 = CLAP_NOTE_DIALECT_CLAP | CLAP_NOTE_DIALECT_MIDI;
+const COSMO_NOTE_PORT_PREFERRED_DIALECT: u32 = CLAP_NOTE_DIALECT_MIDI;
+
+#[cfg(test)]
+mod cosmo_note_port_tests {
+    use super::{
+        CLAP_NOTE_DIALECT_CLAP, CLAP_NOTE_DIALECT_MIDI, COSMO_NOTE_PORT_PREFERRED_DIALECT,
+        COSMO_NOTE_PORT_SUPPORTED_DIALECTS,
+    };
+
+    #[test]
+    fn midi_is_supported_and_preferred_for_cosmo_midi_learn() {
+        assert_ne!(
+            COSMO_NOTE_PORT_SUPPORTED_DIALECTS & CLAP_NOTE_DIALECT_CLAP,
+            0
+        );
+        assert_ne!(
+            COSMO_NOTE_PORT_SUPPORTED_DIALECTS & CLAP_NOTE_DIALECT_MIDI,
+            0
+        );
+        assert_eq!(COSMO_NOTE_PORT_PREFERRED_DIALECT, CLAP_NOTE_DIALECT_MIDI);
     }
 }
 
