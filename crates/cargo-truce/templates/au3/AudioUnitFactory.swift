@@ -1000,6 +1000,22 @@ class TruceAUAudioUnit: AUAudioUnit {
         }
     }
 
+    static func resolveUserPreset(
+        _ preset: AUAudioUnitPreset,
+        in userPresets: [AUAudioUnitPreset]
+    ) -> AUAudioUnitPreset? {
+        guard preset.number < 0,
+              let name = preset.value(forKey: "name") as? String,
+              !name.isEmpty
+        else { return nil }
+        return userPresets.first { candidate in
+            guard let candidateName = candidate.value(forKey: "name") as? String else {
+                return false
+            }
+            return candidate.number == preset.number && candidateName == name
+        }
+    }
+
     private var _currentPreset: AUAudioUnitPreset?
     override var currentPreset: AUAudioUnitPreset? {
         get { _currentPreset }
@@ -1018,10 +1034,15 @@ class TruceAUAudioUnit: AUAudioUnit {
                 syncParameterTreeFromRust()
                 _currentPreset = preset
             } else {
-                // User preset: replay the host-stored document state.
-                guard let state = try? presetState(for: preset) else { return }
+                // User preset: only call presetState(for:) for a saved user
+                // preset with a non-empty name. Apple's _presetStateFor:error:
+                // throws an uncatchable ObjC NSInvalidArgumentException when
+                // the preset resolves to a nil file path.
+                guard let matchingPreset = Self.resolveUserPreset(preset, in: userPresets),
+                      let state = try? presetState(for: matchingPreset)
+                else { return }
                 fullStateForDocument = state
-                _currentPreset = preset
+                _currentPreset = matchingPreset
             }
         }
     }
